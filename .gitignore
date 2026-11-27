@@ -1,0 +1,7 @@
+# Only the analysis code and its documentation are tracked.
+# Data (.sav), cached results (.RDS), outputs and manuscripts are never uploaded.
+*
+!.gitignore
+!README.md
+!LICENSE
+!network_analysis_student_vs_clinic.R
