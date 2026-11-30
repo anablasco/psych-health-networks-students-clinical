@@ -70,6 +70,10 @@ side_by_side <- function(plots, file, width = 10, height = 5, png = FALSE) {
 # ---- 1. Data --------------------------------------------------------------------
 student <- read_sav("fci_student.sav")
 clinic  <- read_sav("fci_clinic.sav")
+# Exclude the student who failed the baseline attention checks (as in the study
+# protocol), leaving 261 students
+student <- student[student$ParticipantID != 6, ]
+stopifnot(nrow(student) == 261)
 # Life satisfaction (SWLS) is scored 1-7 in the clinical sample and 1-5 in the
 # student sample: rescale the clinical scores to 1-5 (a linear transformation,
 # which leaves correlations and all network results unchanged)
