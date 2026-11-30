@@ -74,10 +74,11 @@ clinic  <- read_sav("fci_clinic.sav")
 # protocol), leaving 261 students
 student <- student[student$ParticipantID != 6, ]
 stopifnot(nrow(student) == 261)
-# Life satisfaction (SWLS) is scored 1-7 in the clinical sample and 1-5 in the
-# student sample: rescale the clinical scores to 1-5 (a linear transformation,
-# which leaves correlations and all network results unchanged)
-clinic$LS <- (clinic$LS - 1) * 4/6 + 1
+# Life satisfaction (SWLS) is scored 1-5 in the student sample and 1-7 in the
+# clinical sample. Student scores are rescaled to the original 1-7 metric of the
+# SWLS after imputation (section 2) and used in all analyses; a linear
+# transformation leaves correlations and all network results unchanged
+rescale_LS <- function(x) (x - 1) * 6/4 + 1
 
 vars <- c("PosAff", "NegAff", "LS", "SA", "EM", "AU", "DEP", "ANX", "STR")
 stopifnot(all(vars %in% names(student)), all(vars %in% names(clinic)))
@@ -116,18 +117,17 @@ impute <- function(d) {
   d
 }
 data_net <- lapply(samples_raw, impute)
+# Rescale student life satisfaction to 1-7 after imputation, so that the
+# imputation (a random draw) is not affected by the change of metric
+data_net$Student[["Life satisfaction"]] <- rescale_LS(data_net$Student[["Life satisfaction"]])
 n_obs <- sapply(data_net, nrow)
 sample_titles <- c(Student = sprintf("Students (n = %d)", n_obs[["Student"]]),
                    Clinic  = sprintf("Clinical sample (n = %d)", n_obs[["Clinic"]]))
 
-# Descriptives and between-sample differences (observed, non-imputed data).
-# LS is reported on the original SWLS 1-7 metric (both samples back-transformed
-# from the common 1-5 metric); this only affects descriptives, not the networks
-desc_data <- lapply(samples_raw, function(d) {
-  d <- as.data.frame(zap_labels(d))
-  d$LS <- (d$LS - 1) * 6/4 + 1
-  setNames(d, node_abbr)
-})
+# Descriptives and between-sample differences (observed, non-imputed data;
+# LS on the 1-7 metric in both samples)
+desc_data <- lapply(samples_raw, function(d) setNames(as.data.frame(zap_labels(d)), node_abbr))
+desc_data$Student$LS <- rescale_LS(desc_data$Student$LS)
 # Hedges' g (pooled SD) with a 95% CI from the large-sample variance of g
 # (Hedges & Olkin, 1985): var(g) = (n1 + n2) / (n1 * n2) + g^2 / (2 * (n1 + n2))
 hedges_g <- function(a, b) {
